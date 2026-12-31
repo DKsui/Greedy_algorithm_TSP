@@ -69,8 +69,8 @@ void reverse_segment(int* arr, int start, int end) {
         end--;
     }
 }
-bool two_opt_swap(int* tour, double** dist, int n) {
-    double oldLength = compute_length(tour, dist, n, true);
+bool two_opt_swap(int* tour, double** dist, int n, bool is_cycle) {
+    double oldLength = compute_length(tour, dist, n, is_cycle);
     for (int i = 0; i < n - 1; i++) {
         for (int k = i + 1; k < n; k++) {
             int* new_tour = new int[n];
@@ -78,7 +78,7 @@ bool two_opt_swap(int* tour, double** dist, int n) {
                 new_tour[m] = tour[m];
             }
             reverse_segment(new_tour, i + 1, k);
-            double newLength = compute_length(new_tour, dist, n, true);
+            double newLength = compute_length(new_tour, dist, n, is_cycle);
             if (newLength < oldLength) {
                 for (int m = 0; m < n; m++) {
                     tour[m] = new_tour[m];
@@ -91,8 +91,8 @@ bool two_opt_swap(int* tour, double** dist, int n) {
     }
     return false;
 }
-bool three_opt_swap(int* tour, double** dist, int n) {
-    double oldLength = compute_length(tour, dist, n, true);
+bool three_opt_swap(int* tour, double** dist, int n, bool is_cycle) {
+    double oldLength = compute_length(tour, dist, n, is_cycle);
     for (int i = 0; i < n - 2; i++) {
         for (int j = i + 1; j < n - 1; j++) {
             for (int k = j + 1; k < n; k++) {
@@ -134,7 +134,7 @@ bool three_opt_swap(int* tour, double** dist, int n) {
                     for (int m = k + 1; m < n; m++) {
                         new_tour[idx++] = tour[m];
                     }
-                    double newLength = compute_length(new_tour, dist, n, true);
+                    double newLength = compute_length(new_tour, dist, n, is_cycle);
                     if (newLength < oldLength) {
                         for (int m = 0; m < n; m++) {
                             tour[m] = new_tour[m];
@@ -158,15 +158,26 @@ long long measure_time(void (*func)()) {
 int main() {
     int n;
     cout << "Enter number of points: ";
-    cin >> n;
+    if (!(cin >> n) || n < 1) {
+        cerr << "Enter a positive number of points.\n";
+        return 1;
+    }
     Point* points = new Point[n];
     cout << "Enter coordinates (x y) for each point:" << endl;
     for (int i = 0; i < n; i++) {
-        cin >> points[i].x >> points[i].y;
+        if (!(cin >> points[i].x >> points[i].y)) {
+            cerr << "Enter two coordinates for each point.\n";
+            delete [] points;
+            return 1;
+        }
     }
     int mode;
     cout << "Enter 0 for path, 1 for cycle: ";
-    cin >> mode;
+    if (!(cin >> mode) || (mode != 0 && mode != 1)) {
+        cerr << "Invalid mode. Enter 0 for path or 1 for cycle.\n";
+        delete [] points;
+        return 1;
+    }
     bool is_cycle = (mode == 1);
     double** dist = compute_distance_matrix(points, n);
     int* greedyTour = greedy_tour(dist, n);
@@ -180,7 +191,7 @@ int main() {
         tour_two_opt[i] = greedyTour[i];
     }
     auto start_two = chrono::high_resolution_clock::now();
-    while (two_opt_swap(tour_two_opt, dist, n)) { }
+    while (two_opt_swap(tour_two_opt, dist, n, is_cycle)) { }
     auto end_two = chrono::high_resolution_clock::now();
     chrono::duration<double> elapsed_two = end_two - start_two;
     double length_two = compute_length(tour_two_opt, dist, n, is_cycle);
@@ -197,7 +208,7 @@ int main() {
         tour_three_opt[i] = greedyTour[i];
     }
     auto start_three = chrono::high_resolution_clock::now();
-    while (three_opt_swap(tour_three_opt, dist, n)) { }
+    while (three_opt_swap(tour_three_opt, dist, n, is_cycle)) { }
     auto end_three = chrono::high_resolution_clock::now();
     chrono::duration<double> elapsed_three = end_three - start_three;
     double length_three = compute_length(tour_three_opt, dist, n, is_cycle);
